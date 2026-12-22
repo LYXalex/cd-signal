@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CD 信号看板</title>
+<style>
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; margin: 0; background: #0d1117; color: #e6edf3; }
+  main { max-width: 880px; margin: 0 auto; padding: 20px 16px 40px; }
+  h1 { font-size: 22px; margin: 8px 0 4px; }
+  .sub { color: #8b949e; font-size: 13px; margin-bottom: 18px; }
+  .card { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+  .sym { font-size: 20px; font-weight: 700; }
+  .price { color: #8b949e; font-size: 14px; margin-left: 8px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+  td, th { padding: 7px 6px; border-top: 1px solid #21262d; text-align: left; vertical-align: top; }
+  th { color: #8b949e; font-weight: 500; border-top: none; }
+  .bottom { color: #f85149; font-weight: 700; }
+  .sell { color: #3fb950; font-weight: 700; }
+  .setup { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; margin-left: 6px; }
+  .setup-b { background: rgba(248,81,73,.15); color: #f85149; }
+  .setup-s { background: rgba(63,185,80,.15); color: #3fb950; }
+  .hist { color: #8b949e; font-size: 12.5px; line-height: 1.7; }
+  code { background: #21262d; padding: 1px 6px; border-radius: 6px; }
+  a { color: #58a6ff; }
+</style>
+</head>
+<body>
+<main>
+  <h1>CD 信号看板</h1>
+  <div class="sub" id="meta">加载中…</div>
+  <div id="board"></div>
+  <div class="sub">其他 agent 可直接读取 <a href="status.json"><code>status.json</code></a>（每 5 分钟更新）。信号为指标计算结果，不构成投资建议。</div>
+</main>
+<script>
+function sigHtml(s) {
+  if (!s) return '<span style="color:#8b949e">暂无</span>';
+  const cls = s.signal === '抄底' ? 'bottom' : 'sell';
+  return `<span class="${cls}">${s.signal}</span> ${s.bar_pt}（${s.bar_et}）@ ${s.close}`;
+}
+async function load() {
+  try {
+    const r = await fetch('status.json?t=' + Date.now());
+    const d = await r.json();
+    const when = new Date(d.checked_at * 1000).toLocaleString('zh-CN', { hour12: false });
+    document.getElementById('meta').textContent = `数据更新于 ${when} · 每 5 分钟自动更新 · 抄底红 / 卖出绿`;
+    document.getElementById('board').innerHTML = d.status.map(entry => {
+      const price = entry.frames[0] ? entry.frames[0].last_close : '';
+      const rows = entry.frames.map(f => {
+        const setup = f.bottom_setup ? '<span class="setup setup-b">抄底条件成立中</span>'
+          : f.sell_setup ? '<span class="setup setup-s">卖出条件成立中</span>' : '';
+        const hist = (f.recent_signals || []).slice().reverse()
+          .map(s => `<span class="${s.signal === '抄底' ? 'bottom' : 'sell'}">${s.signal}</span> ${s.bar_pt} @ ${s.close}`)
+          .join(' · ');
+        return `<tr><td style="white-space:nowrap">${f.frame}${setup}</td><td>${sigHtml(f.last_signal)}<div class="hist">${hist}</div></td></tr>`;
+      }).join('');
+      return `<div class="card"><span class="sym">${entry.symbol}</span><span class="price">${price}</span>
+        <table><tr><th>周期</th><th>最近信号</th></tr>${rows}</table></div>`;
+    }).join('') || '<div class="card">暂无数据</div>';
+  } catch (e) {
+    document.getElementById('meta').textContent = '数据加载失败，稍后刷新重试';
+  }
+}
+load();
+setInterval(load, 60000);
+</script>
+</body>
+</html>
