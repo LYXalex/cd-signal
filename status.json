@@ -1,5 +1,5 @@
 {
- "checked_at": 1797918743,
+ "checked_at": 1797919210,
  "status": [
   {
    "symbol": "SOXL",
@@ -7,8 +7,8 @@
     {
      "frame": "30分钟",
      "bar_secs": 1800,
-     "last_close": 41.08,
-     "last_bar_time": 1797917400,
+     "last_close": 40.74,
+     "last_bar_time": 1797919200,
      "bottom_setup": true,
      "sell_setup": false,
      "last_signal": {
@@ -59,8 +59,8 @@
     {
      "frame": "1小时",
      "bar_secs": 3600,
-     "last_close": 41.56,
-     "last_bar_time": 1797915600,
+     "last_close": 40.74,
+     "last_bar_time": 1797919200,
      "bottom_setup": false,
      "sell_setup": false,
      "last_signal": {
